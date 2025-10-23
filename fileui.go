@@ -8,6 +8,7 @@ import (
 	"os"
 	"path"
 	"strings"
+	"time"
 
 	"9fans.net/go/draw"
 	"github.com/mjl-/duit"
@@ -107,6 +108,13 @@ func newFileUI(column *columnUI, filename string) *fileUI {
 }
 
 func (ui *fileUI) init(filename string) {
+	// Notify Deep Tree Echo Vi of file opening
+	if deepTreeEchoVi != nil {
+		eventData := make(map[string]interface{})
+		eventData["filename"] = filename
+		deepTreeEchoVi.ProcessEditorEvent("file_open", eventData)
+	}
+	
 	if filename != "" && !strings.HasSuffix(filename, "/+Errors") {
 		fi, err := os.Stat(filename)
 		if topUI.error(filename, err, "stat") {
@@ -138,6 +146,14 @@ func (ui *fileUI) init(filename string) {
 	}
 	ui.body.Colors = textColors
 	ui.body.Keys = func(k rune, m draw.Mouse) (r duit.Event) {
+		// Notify Deep Tree Echo Vi of typing events
+		if deepTreeEchoVi != nil {
+			eventData := make(map[string]interface{})
+			eventData["key"] = k
+			eventData["time"] = float64(time.Now().UnixNano()) / 1e9
+			deepTreeEchoVi.ProcessEditorEvent("typing", eventData)
+		}
+		
 		if k == control&'f' {
 			topUI.complete(ui.path(), ui.body)
 			r.Consumed = true
@@ -222,6 +238,13 @@ func (ui *fileUI) get() {
 }
 
 func (ui *fileUI) execute(t string) {
+	// Notify Deep Tree Echo Vi of command execution
+	if deepTreeEchoVi != nil {
+		eventData := make(map[string]interface{})
+		eventData["command"] = t
+		deepTreeEchoVi.ProcessEditorEvent("command_execute", eventData)
+	}
+	
 	switch t {
 	case "Put":
 		ui.save()
