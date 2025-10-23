@@ -16,6 +16,7 @@ var (
 	topUI                                                 *mainUI
 	squareDirtyColor, squareBorderColor, squareCleanColor *draw.Image
 	tagColors, textColors                                 *duit.EditColors
+	deepTreeEchoVi                                        *DeepTreeEchoViSystem
 )
 
 const (
@@ -77,11 +78,22 @@ func main() {
 	topUI = newMainUI(args)
 	dui.Top.UI = topUI
 	dui.Top.ID = "columns"
+	
+	// Initialize Deep Tree Echo Vi System
+	deepTreeEchoVi = NewDeepTreeEchoViSystem()
+	log.Printf("Deep Tree Echo State Network initialized with %d reservoir nodes\n", deepTreeEchoVi.ESN.ReservoirSize)
+	
 	dui.Render()
 
 	for {
 		select {
 		case e := <-dui.Inputs:
+			// Process event through Deep Tree Echo Vi system
+			if deepTreeEchoVi != nil {
+				eventData := make(map[string]interface{})
+				eventData["input_event"] = e
+				deepTreeEchoVi.ProcessEditorEvent("input", eventData)
+			}
 			dui.Input(e)
 
 		case err, ok := <-dui.Error:
